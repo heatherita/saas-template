@@ -35,6 +35,7 @@ Common environment variables:
 - `APP_NAME`: backend app/logging label.
 - `APP_NAMESPACE`: backend app namespace.
 - `PUBLIC_BASE_URL`: public absolute URL used in reset links and share previews.
+- `JWT_SECRET_KEY`: required secret used to sign auth tokens.
 - `POSTGRES_URL`: SQLAlchemy database URL.
 - `S3_NAME`: media bucket name.
 - `ALLOW_ORIGINS`: comma-separated CORS allow list.

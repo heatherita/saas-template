@@ -332,7 +332,6 @@ async def reset_request(p: ResetRequest, req: Request,  r=Depends(get_redis), db
 
 @router.post("/password/reset/confirm", dependencies=[Depends(rate_limiter(limit=6, window=60, scope="auth"))])
 async def reset_confirm(p: ResetConfirm, db: Session = Depends(get_session), r=Depends(get_redis)):
-    logger.info(f"in reset/confirm with token {p.token}")
     key = f"{PWRESET_PREFIX}:{p.token}"
     raw = await r.get(key)
     if not raw:

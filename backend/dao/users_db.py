@@ -148,7 +148,5 @@ def create_password_hash(password: str):
     return hashed_password
 
 def verify_password(plain_password: str, hashed_password: str):
-    logger.info(f"plain: {plain_password} hashed: {hashed_password}")
     verified = pwd_context.verify(plain_password, hashed_password)
-    logger.info(f"verified: {verified}")
     return verified

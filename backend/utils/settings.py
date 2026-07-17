@@ -46,7 +46,13 @@ BASE_MEDIA_PATH = os.getenv("BASE_MEDIA_PATH", "media")
 BASE_LOG_PATH = "/log"
 # Optional ClamAV integration. Disabled by default for the media-only dev app.
 AV_ENABLED = os.getenv("ENABLE_AV", "0") == "1"
-DATABASE_URL = os.getenv("POSTGRES_URL", "postgresql://saas_portal:changeme@db:5432/saas_portal")
+POSTGRES_DB = os.getenv("POSTGRES_DB", "saas_portal")
+POSTGRES_USER = os.getenv("POSTGRES_USER", "saas_portal")
+POSTGRES_PASSWORD = os.getenv("POSTGRES_PASSWORD", "changeme")
+DATABASE_URL = os.getenv("POSTGRES_URL") or (
+    "postgresql"
+    f"://{POSTGRES_USER}:{POSTGRES_PASSWORD}@db:5432/{POSTGRES_DB}"
+)
 FB_UA_MARKERS = ("facebookexternalhit", "facebot", "twitterbot", "slackbot", "linkedinbot")
 
 AWS_REGION = os.getenv("AWS_REGION", "us-east-2")
@@ -102,6 +108,7 @@ MFA_MAX_ATTEMPTS = 5
 MFA_RESEND_COOLDOWN = 45        # seconds
 PEPPER = os.getenv("MFA_PEPPER", "change-me")
 WORKER_REFRESH_SECRET = os.getenv("WORKER_REFRESH_SECRET", "change-me")
+JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY", "")
 
 #ingest service
 PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))

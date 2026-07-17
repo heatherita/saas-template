@@ -28,9 +28,9 @@ If on localhost: (no need to login to backend container)
     export AB_SMOKE_MEDIA_FILE=frontend/public/logo.png
 
 Optional authenticated checks:
-    export AB_SMOKE_IDENTIFIER=heatherit4-testuser2@yahoo.com 
-    export AB_SMOKE_PASSWORD='password' 
-    export AB_SMOKE_DOMAIN=heatherpropes 
+    export AB_SMOKE_IDENTIFIER=user@example.com
+    export AB_SMOKE_PASSWORD='password'
+    export AB_SMOKE_DOMAIN=example
     export AB_SMOKE_VIDEO_FILE=backend/tests/fixtures/media/smoke-video.mp4 
         
     export AB_PLATFORM_ADMIN_OVERRIDE=1 (only for testing with platform_admin)

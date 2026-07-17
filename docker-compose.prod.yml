@@ -74,9 +74,9 @@ services:
     container_name: saas-portal-postgres
     restart: always
     environment:
-      POSTGRES_DB: saas_portal
-      POSTGRES_USER: saas_portal
-      POSTGRES_PASSWORD: changeme
+      POSTGRES_DB: ${POSTGRES_DB:-saas_portal}
+      POSTGRES_USER: ${POSTGRES_USER:-saas_portal}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme}
     healthcheck:
       test: [ "CMD-SHELL", "pg_isready -U saas_portal" ]
       interval: 5s

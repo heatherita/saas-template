@@ -40,11 +40,9 @@ class LocalAuth(AuthProvider):
         return False # or user.mfa_enabled
 
     def issue_tokens(self, identifier: str) -> Token:
-        logger.info(f"about to issue tokens {identifier}")
         new_access_token = create_access_token({"sub": identifier})
         new_refresh_token = create_refresh_token({"sub": identifier})
-        logger.info(f"access_token {new_access_token} refresh_token {new_refresh_token} identifier {identifier}")
-        # return {"access_token": new_access_token, "refresh_token": new_refresh_token, "token_type": "bearer", }
+        logger.info("issued auth tokens")
         return Token(
                     refresh_token=new_refresh_token,
                     access_token=new_access_token,
@@ -54,10 +52,7 @@ class LocalAuth(AuthProvider):
 
     def get_user(self, token: str, db: Session) -> User:    
         try:
-            # logger.info(f"local_auth user id: {user.id} and passed id: {u.id}")
-            logger.info(f"in local_auth get_user {token}")
             payload = decode_token(token)
-            logger.info(f"in local_auth with payload {payload}")
             identifier = payload.get("sub")
             if not identifier:
                 raise HTTPException(status_code=401, detail="Invalid token")
@@ -73,7 +68,6 @@ class LocalAuth(AuthProvider):
         
 
     def refresh_token(self, token: str) -> Token:
-        logger.info(f"refresh_token token {token}")
         try:
             payload = jwt.decode_token(token)
             identifier: str = payload.get("sub")
@@ -94,6 +88,5 @@ class LocalAuth(AuthProvider):
         return None
     
     
-
 
 
