@@ -1,0 +1,18 @@
+FROM python:3.11-slim
+
+
+WORKDIR /backend
+RUN apt-get update && apt-get install -y  --no-install-recommends  \
+  build-essential  \
+  libmagic1 \
+  ffmpeg \
+  curl \
+  && rm -rf /var/lib/apt/lists/*
+COPY backend/requirements.txt .
+RUN pip install --upgrade pip && pip install --no-cache-dir -r requirements.txt
+COPY backend/ ./
+# In dev we mount ./frontend/dist → /frontend_dist
+CMD ["uvicorn","main:app","--host","0.0.0.0","--port","8000","--reload"]
+# Add at the bottom of your Dockerfile otherwise apt-get install wont work
+RUN groupadd -g 1000 appuser && \
+  useradd -m -u 1000 -g 1000 appuser

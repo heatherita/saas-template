@@ -1,0 +1,32 @@
+# Build SPA
+FROM node:20-bullseye@sha256:179d67e05b6a4e4852d4008f1fa56928184af4f3674e9a7405c1b682b7fd5fa4 as webbuild
+WORKDIR /web
+COPY frontend/package*.json ./
+RUN npm ci
+COPY frontend/ ./
+RUN npm run build  # outputs /web/dist
+
+# Backend image
+FROM python:3.11-slim
+
+WORKDIR /backend
+RUN apt-get update && apt-get install -y  --no-install-recommends  \
+  build-essential  \
+  libmagic1 \
+  ffmpeg \
+  curl \
+  && rm -rf /var/lib/apt/lists/*
+COPY backend/requirements.txt .
+RUN pip install --upgrade pip && pip install --no-cache-dir -r requirements.txt
+COPY backend/ ./
+COPY --from=webbuild /web/dist /frontend_dist
+CMD ["uvicorn","main:app","--host","0.0.0.0","--port","8000"]
+# Create a non-root user
+RUN groupadd -g 1000 appuser && \
+    useradd -m -u 1000 -g 1000 appuser
+#RUN useradd -m -s /bin/bash appuser
+# Switch to the new user
+RUN chown -R appuser:appuser /backend
+USER appuser
+# Set working directory
+WORKDIR /home/appuser

@@ -1,0 +1,18 @@
+:8000 {
+  encode zstd gzip
+
+  log {
+    output stdout
+    format json
+  }
+  
+
+  @api path /api/* /public/* /auth/* /setup/* /admin/* /media /media/* /redoc* /openapi.json
+  reverse_proxy @api {env.BACKEND_UPSTREAM}
+
+  # Everything else → FastAPI (serves index.html for client routes)
+  handle {
+    reverse_proxy {env.BACKEND_UPSTREAM}
+  }
+}
+

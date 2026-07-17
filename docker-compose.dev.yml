@@ -1,0 +1,122 @@
+services:
+  backend:
+    container_name: saas-portal-backend
+    build:
+      context: .
+      dockerfile: backend/Dockerfile-dev
+    env_file: [ .env.dev ]
+    ports: [ "8000:8000" ]
+    user: "1000:1000"
+    depends_on:
+      db:
+        condition: service_healthy
+      # clamav:
+      #   condition: service_healthy
+      redis:
+        condition: service_started
+    command: uvicorn main:app --host 0.0.0.0 --port 8000 --reload
+    volumes:
+      - ./backend:/backend
+      - ./frontend/dist:/frontend_dist:ro
+      - ${APP_DATA_DIR:-/home/heather/etc/saas-portal}/db:/backend/db
+      - ${APP_DATA_DIR:-/home/heather/etc/saas-portal}/tmp:/tmp
+      - ${APP_DATA_DIR:-/home/heather/etc/saas-portal}/log:/log
+    logging: { driver: json-file, options: { max-size: "10m", max-file: "3" } }
+    networks:
+      - saas-portal-net
+
+  frontend:
+    container_name: saas-portal-frontend
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile-dev
+    env_file:
+      - ${APP_ENV_FILE:-.env.dev}
+    command: npm run dev -- --host 0.0.0.0
+    ports: [ "5173:5173" ]
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    networks:
+      - saas-portal-net
+
+  caddy:
+    container_name: saas-portal-caddy
+    image: caddy:2
+    command: [ "caddy", "run", "--config", "/etc/caddy/Caddyfile", "--adapter", "caddyfile", "--watch" ]
+    depends_on: [ backend ]
+    ports: [ "80:80", "443:443" ]
+    env_file:
+      - ${APP_ENV_FILE:-.env.dev}
+    environment:
+      BACKEND_UPSTREAM: backend:8000
+    volumes:
+      - ./Caddyfile.dev:/etc/caddy/Caddyfile:ro
+      - caddydata:/data
+      - caddyconfig:/config
+    networks:
+      - saas-portal-net
+
+  # ClamAV is disabled for the media-only dev app. Re-enable with ENABLE_AV=1 if upload scanning is needed.
+  # clamav:
+  #   profiles: [ "scan" ]
+  #   image: clamav/clamav:stable
+  #   restart: unless-stopped
+  #   mem_limit: 1200m
+  #   cpus: "1.0"
+  #   tmpfs:
+  #     - /run/clamav
+  #   volumes:
+  #     - clamdb:/var/lib/clamav # persist virus DB
+  #     - ./infra/clamav/clamd.conf:/etc/clamav/clamd.conf:ro
+  #   healthcheck:
+  #     test: [ "CMD-SHELL", "clamdscan --config-file=/etc/clamav/clamd.conf --no-summary /etc/hosts >/dev/null 2>&1" ]
+  #     interval: 10s
+  #     timeout: 5s
+  #     retries: 5
+  #   logging: { driver: json-file, options: { max-size: "10m", max-file: "3" } }
+  #   networks:
+  #     - saas-portal-net
+
+  redis:
+    container_name: saas-portal-redis
+    image: redis:7
+    ports:
+    - "6380:6379"
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    command: [ "redis-server", "--appendonly", "yes" ]
+    networks:
+      - saas-portal-net
+
+  db:
+    image: postgres:16
+    container_name: saas-portal-postgres
+    restart: always
+    ports:
+    - "5433:5432"
+    environment:
+      POSTGRES_DB: saas_portal
+      POSTGRES_USER: saas_portal
+      POSTGRES_PASSWORD: changeme
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U saas_portal" ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    volumes:
+      - saas_portal_pgdata:/var/lib/postgresql/data
+    networks:
+      - saas-portal-net
+
+networks:
+  saas-portal-net: {}
+
+volumes:
+  caddydata:
+  caddyconfig:
+  saas_portal_pgdata:
+    name: saas_portal_pgdata

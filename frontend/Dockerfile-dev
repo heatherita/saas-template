@@ -1,0 +1,6 @@
+FROM node:20-bullseye@sha256:179d67e05b6a4e4852d4008f1fa56928184af4f3674e9a7405c1b682b7fd5fa4
+WORKDIR /app
+COPY frontend/package*.json ./
+RUN npm ci
+COPY frontend/ ./
+CMD ["npm","run","dev","--","--host","0.0.0.0"]

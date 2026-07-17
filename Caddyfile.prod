@@ -1,0 +1,25 @@
+{$DOMAIN} {
+  encode zstd gzip
+
+  log {
+    output stdout
+    format json
+  }
+
+  @blocked {
+    path /.git/* /.env /phpinfo.php /wp-* /laravel/* /simple.php /dropdown.php
+  }
+  handle @blocked {
+    respond 404
+  }
+
+
+  @api path /api/* /public/* /auth/* /setup/* /admin/* /media /media/* /redoc* /openapi.json
+  reverse_proxy @api {$BACKEND_UPSTREAM}
+
+  handle {
+    reverse_proxy {$BACKEND_UPSTREAM}
+  }
+
+  tls {$CADDY_EMAIL}
+}

@@ -1,0 +1,97 @@
+services:
+  backend:
+    container_name: saas-portal-backend
+    build:
+      context: .
+      dockerfile: backend/Dockerfile-prod
+    env_file:
+      - ${APP_ENV_FILE:-.env.prod}
+    user: "1000:1000"
+    expose: [ "8000" ]
+    depends_on:
+      db:
+        condition: service_healthy
+      # clamav:
+      #   condition: service_healthy
+      redis:
+        condition: service_started
+    restart: unless-stopped
+    volumes:
+      - /home/ubuntu/etc/tmp:/tmp
+      - /home/ubuntu/etc/log:/log
+      - /home/ubuntu/etc/db:/backend/db
+    logging: { driver: json-file, options: { max-size: "10m", max-file: "3" } }
+    networks:
+      - saas-portal-net
+
+  caddy:
+    container_name: saas-portal-caddy
+    image: caddy:2
+    depends_on: [ backend ]
+    ports: [ "80:80", "443:443" ]
+    env_file:
+      - ${APP_ENV_FILE:-.env.prod}
+    environment:
+      BACKEND_UPSTREAM: backend:8000
+    volumes:
+      - ./Caddyfile.prod:/etc/caddy/Caddyfile:ro
+      - caddydata:/data
+      - caddyconfig:/config
+    restart: unless-stopped
+    networks:
+      - saas-portal-net
+
+  # clamav:
+  #   profiles: [ "scan" ]
+  #   image: clamav/clamav:stable
+  #   restart: unless-stopped
+  #   mem_limit: 1200m
+  #   cpus: "1.0"
+  #   tmpfs:
+  #     - /run/clamav
+  #   volumes:
+  #     - clamdb:/var/lib/clamav # persist virus DB
+  #     - ./infra/clamav/clamd.conf:/etc/clamav/clamd.conf:ro
+  #   healthcheck:
+  #     test: [ "CMD-SHELL", "clamdscan --config-file=/etc/clamav/clamd.conf --no-summary /etc/hosts >/dev/null 2>&1" ]
+  #     interval: 10s
+  #     timeout: 5s
+  #     retries: 5
+  #   logging: { driver: json-file, options: { max-size: "10m", max-file: "3" } }
+  #   networks:
+  #     - saas-portal-net
+
+  redis:
+    container_name: saas-portal-redis
+    image: redis:7
+    command: [ "redis-server", "--appendonly", "yes" ]
+    restart: unless-stopped
+    networks:
+      - saas-portal-net
+
+  db:
+    image: postgres:16
+    container_name: saas-portal-postgres
+    restart: always
+    environment:
+      POSTGRES_DB: saas_portal
+      POSTGRES_USER: saas_portal
+      POSTGRES_PASSWORD: changeme
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U saas_portal" ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    volumes:
+      - saas_portal_pgdata:/var/lib/postgresql/data
+    networks:
+      - saas-portal-net
+
+networks:
+  saas-portal-net: {}
+
+volumes:
+  caddydata:
+  caddyconfig:
+  saas_portal_pgdata:
+    name: saas_portal_pgdata
